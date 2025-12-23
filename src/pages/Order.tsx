@@ -59,6 +59,21 @@ const Order = () => {
 
       if (error) throw error;
 
+      // Send email notification (non-blocking)
+      supabase.functions.invoke("send-order-notification", {
+        body: {
+          customerName: data.customerName,
+          email: data.email,
+          phone: data.phone,
+          company: data.company,
+          quantity: data.quantity,
+          pricePerCard,
+          totalPrice,
+        },
+      }).catch((emailError) => {
+        console.error("Failed to send email notification:", emailError);
+      });
+
       setIsSuccess(true);
       toast.success("Order placed successfully! We'll contact you soon.");
     } catch (error) {
