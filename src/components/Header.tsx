@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Nfc, Plus, Download, Loader2 } from "lucide-react";
+import { Nfc, Plus, Download, Loader2, ShoppingCart } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -55,6 +56,16 @@ export function Header({ onAddEmployee, onImportComplete }: HeaderProps) {
           
           {/* Actions */}
           <div className="flex items-center gap-2">
+            <Button 
+              variant="outline" 
+              asChild
+              className="shadow-card"
+            >
+              <Link to="/order">
+                <ShoppingCart className="w-4 h-4 mr-2" />
+                Order Cards
+              </Link>
+            </Button>
             <Button 
               variant="outline" 
               onClick={handleImport} 
