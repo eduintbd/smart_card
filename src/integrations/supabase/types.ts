@@ -68,6 +68,48 @@ export type Database = {
         }
         Relationships: []
       }
+      orders: {
+        Row: {
+          company: string
+          created_at: string
+          customer_name: string
+          email: string
+          id: string
+          phone: string
+          price_per_card: number
+          quantity: number
+          status: string
+          total_price: number
+          updated_at: string
+        }
+        Insert: {
+          company: string
+          created_at?: string
+          customer_name: string
+          email: string
+          id?: string
+          phone: string
+          price_per_card: number
+          quantity: number
+          status?: string
+          total_price: number
+          updated_at?: string
+        }
+        Update: {
+          company?: string
+          created_at?: string
+          customer_name?: string
+          email?: string
+          id?: string
+          phone?: string
+          price_per_card?: number
+          quantity?: number
+          status?: string
+          total_price?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
