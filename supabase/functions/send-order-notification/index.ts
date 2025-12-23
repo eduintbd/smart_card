@@ -16,6 +16,9 @@ interface OrderNotificationRequest {
   totalPrice: number;
 }
 
+// Team email address for internal notifications
+const TEAM_EMAIL = "team@nfccards.com";
+
 const handler = async (req: Request): Promise<Response> => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -33,8 +36,8 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error("RESEND_API_KEY is not configured");
     }
 
-    // Send confirmation email to customer using Resend API
-    const response = await fetch("https://api.resend.com/emails", {
+    // Send confirmation email to customer
+    const customerEmailResponse = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -83,16 +86,93 @@ const handler = async (req: Request): Promise<Response> => {
       }),
     });
 
-    const data = await response.json();
+    const customerData = await customerEmailResponse.json();
 
-    if (!response.ok) {
-      console.error("Resend API error:", data);
-      throw new Error(data.message || "Failed to send email");
+    if (!customerEmailResponse.ok) {
+      console.error("Resend API error (customer email):", customerData);
+      throw new Error(customerData.message || "Failed to send customer email");
     }
 
-    console.log("Customer email sent successfully:", data);
+    console.log("Customer email sent successfully:", customerData);
 
-    return new Response(JSON.stringify({ success: true, message: "Order notification sent" }), {
+    // Send internal notification to team
+    const teamEmailResponse = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${RESEND_API_KEY}`,
+      },
+      body: JSON.stringify({
+        from: "NFC Cards Orders <onboarding@resend.dev>",
+        to: [TEAM_EMAIL],
+        subject: `🆕 New Order: ${quantity} NFC Cards from ${company}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h1 style="color: #0d9488;">New Order Received!</h1>
+            <p>A new order has been placed. Here are the details:</p>
+            
+            <div style="background-color: #fef3c7; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #f59e0b;">
+              <h2 style="color: #92400e; margin-top: 0;">📋 Customer Information</h2>
+              <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #fde68a;"><strong>Name:</strong></td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #fde68a;">${customerName}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #fde68a;"><strong>Email:</strong></td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #fde68a;"><a href="mailto:${email}">${email}</a></td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #fde68a;"><strong>Phone:</strong></td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #fde68a;"><a href="tel:${phone}">${phone}</a></td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0;"><strong>Company:</strong></td>
+                  <td style="padding: 8px 0;">${company}</td>
+                </tr>
+              </table>
+            </div>
+
+            <div style="background-color: #f0fdfa; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #0d9488;">
+              <h2 style="color: #0d9488; margin-top: 0;">💳 Order Details</h2>
+              <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #ccfbf1;"><strong>Quantity:</strong></td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #ccfbf1;">${quantity} cards</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #ccfbf1;"><strong>Price per Card:</strong></td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #ccfbf1;">৳${pricePerCard.toLocaleString()}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0;"><strong>Total Price:</strong></td>
+                  <td style="padding: 8px 0; font-size: 1.2em; color: #0d9488;"><strong>৳${totalPrice.toLocaleString()}</strong></td>
+                </tr>
+              </table>
+            </div>
+            
+            <p style="background-color: #dbeafe; padding: 15px; border-radius: 8px; color: #1e40af;">
+              <strong>⏰ Action Required:</strong> Please contact the customer to confirm the order and arrange delivery.
+            </p>
+            
+            <p style="color: #666; font-size: 0.9em; margin-top: 30px;">
+              This is an automated notification from the NFC Cards ordering system.
+            </p>
+          </div>
+        `,
+      }),
+    });
+
+    const teamData = await teamEmailResponse.json();
+
+    if (!teamEmailResponse.ok) {
+      console.error("Resend API error (team email):", teamData);
+      // Don't throw here - customer email was sent successfully
+    } else {
+      console.log("Team notification email sent successfully:", teamData);
+    }
+
+    return new Response(JSON.stringify({ success: true, message: "Order notifications sent" }), {
       status: 200,
       headers: {
         "Content-Type": "application/json",
