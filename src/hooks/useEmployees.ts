@@ -1,0 +1,222 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Employee, EmployeeFormData } from "@/types/employee";
+import { useToast } from "@/hooks/use-toast";
+
+export const useEmployees = () => {
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
+
+  const fetchEmployees = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("employees")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      const mapped: Employee[] = (data || []).map((row) => ({
+        id: row.id,
+        firstName: row.first_name,
+        lastName: row.last_name,
+        email: row.email,
+        phone: row.phone,
+        jobTitle: row.job_title,
+        department: row.department,
+        company: row.company,
+        website: row.website || undefined,
+        linkedin: row.linkedin || undefined,
+        twitter: row.twitter || undefined,
+        photoUrl: row.photo_url || undefined,
+        nfcCardId: row.nfc_card_id || undefined,
+        createdAt: new Date(row.created_at),
+        updatedAt: new Date(row.updated_at),
+      }));
+
+      setEmployees(mapped);
+    } catch (error) {
+      console.error("Error fetching employees:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load employees.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const addEmployee = async (data: EmployeeFormData): Promise<boolean> => {
+    try {
+      const { error } = await supabase.from("employees").insert({
+        first_name: data.firstName,
+        last_name: data.lastName,
+        email: data.email,
+        phone: data.phone,
+        job_title: data.jobTitle,
+        department: data.department,
+        company: data.company,
+        website: data.website || null,
+        linkedin: data.linkedin || null,
+        twitter: data.twitter || null,
+        photo_url: data.photoUrl || null,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Employee added",
+        description: `${data.firstName} ${data.lastName}'s card is ready for NFC programming.`,
+      });
+
+      await fetchEmployees();
+      return true;
+    } catch (error) {
+      console.error("Error adding employee:", error);
+      toast({
+        title: "Error",
+        description: "Failed to add employee.",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const updateEmployee = async (id: string, data: EmployeeFormData): Promise<boolean> => {
+    try {
+      const { error } = await supabase
+        .from("employees")
+        .update({
+          first_name: data.firstName,
+          last_name: data.lastName,
+          email: data.email,
+          phone: data.phone,
+          job_title: data.jobTitle,
+          department: data.department,
+          company: data.company,
+          website: data.website || null,
+          linkedin: data.linkedin || null,
+          twitter: data.twitter || null,
+          photo_url: data.photoUrl || null,
+        })
+        .eq("id", id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Employee updated",
+        description: `${data.firstName} ${data.lastName}'s card has been updated.`,
+      });
+
+      await fetchEmployees();
+      return true;
+    } catch (error) {
+      console.error("Error updating employee:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update employee.",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const deleteEmployee = async (id: string): Promise<boolean> => {
+    const employee = employees.find((e) => e.id === id);
+    try {
+      const { error } = await supabase.from("employees").delete().eq("id", id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Employee removed",
+        description: `${employee?.firstName} ${employee?.lastName}'s card has been deleted.`,
+        variant: "destructive",
+      });
+
+      await fetchEmployees();
+      return true;
+    } catch (error) {
+      console.error("Error deleting employee:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete employee.",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const tagNfcCard = async (employeeId: string, nfcCardId: string): Promise<boolean> => {
+    const employee = employees.find((e) => e.id === employeeId);
+    try {
+      const { error } = await supabase
+        .from("employees")
+        .update({ nfc_card_id: nfcCardId })
+        .eq("id", employeeId);
+
+      if (error) throw error;
+
+      toast({
+        title: "NFC Card Tagged",
+        description: `Card assigned to ${employee?.firstName} ${employee?.lastName}.`,
+      });
+
+      await fetchEmployees();
+      return true;
+    } catch (error) {
+      console.error("Error tagging NFC card:", error);
+      toast({
+        title: "Error",
+        description: "Failed to tag NFC card.",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const untagNfcCard = async (employeeId: string): Promise<boolean> => {
+    const employee = employees.find((e) => e.id === employeeId);
+    try {
+      const { error } = await supabase
+        .from("employees")
+        .update({ nfc_card_id: null })
+        .eq("id", employeeId);
+
+      if (error) throw error;
+
+      toast({
+        title: "NFC Card Removed",
+        description: `Card removed from ${employee?.firstName} ${employee?.lastName}.`,
+      });
+
+      await fetchEmployees();
+      return true;
+    } catch (error) {
+      console.error("Error removing NFC card:", error);
+      toast({
+        title: "Error",
+        description: "Failed to remove NFC card.",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
+
+  return {
+    employees,
+    isLoading,
+    addEmployee,
+    updateEmployee,
+    deleteEmployee,
+    tagNfcCard,
+    untagNfcCard,
+    refetch: fetchEmployees,
+  };
+};
