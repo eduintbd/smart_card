@@ -17,7 +17,7 @@ interface OrderNotificationRequest {
 }
 
 // Team email address for internal notifications
-const TEAM_EMAIL = "order@eduintbd.com";
+const TEAM_EMAIL = "order@eduintbd.cloud";
 
 const handler = async (req: Request): Promise<Response> => {
   // Handle CORS preflight requests
