@@ -10,18 +10,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QRCodeDisplay } from "./QRCodeDisplay";
 import { generateVCard, generateDigitalCardUrl } from "@/utils/vCardGenerator";
 import { generateQrReferralUrl } from "@/utils/referralIdGenerator";
-import { QrCode, Link2, ExternalLink, Copy, Check } from "lucide-react";
+import { QrCode, Link2, ExternalLink, Copy, Check, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
 
 interface QRCodeDialogProps {
   employee: Employee | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onGenerateReferralId?: (employeeId: string) => Promise<string | null>;
 }
 
-export function QRCodeDialog({ employee, open, onOpenChange }: QRCodeDialogProps) {
+export function QRCodeDialog({ employee, open, onOpenChange, onGenerateReferralId }: QRCodeDialogProps) {
   const [copied, setCopied] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const { toast } = useToast();
 
   if (!employee) return null;
@@ -36,6 +39,13 @@ export function QRCodeDialog({ employee, open, onOpenChange }: QRCodeDialogProps
     setCopied(true);
     toast({ title: "Copied!", description: "URL copied to clipboard." });
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleGenerateReferralId = async () => {
+    if (!onGenerateReferralId) return;
+    setIsGenerating(true);
+    await onGenerateReferralId(employee.id);
+    setIsGenerating(false);
   };
 
   return (
@@ -94,9 +104,19 @@ export function QRCodeDialog({ employee, open, onOpenChange }: QRCodeDialogProps
                   </div>
                 </>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <p>No referral ID assigned yet.</p>
-                  <p className="text-xs mt-1">Re-save the employee to generate one.</p>
+                <div className="text-center py-8">
+                  <p className="text-muted-foreground mb-3">No referral ID assigned yet.</p>
+                  {onGenerateReferralId && (
+                    <Button
+                      onClick={handleGenerateReferralId}
+                      disabled={isGenerating}
+                      size="sm"
+                      className="gap-2"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      {isGenerating ? "Generating..." : "Generate Referral ID"}
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
