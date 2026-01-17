@@ -6,16 +6,18 @@ import { AddEmployeeDialog } from "@/components/AddEmployeeDialog";
 import { TagNfcDialog } from "@/components/TagNfcDialog";
 import { Employee, EmployeeFormData } from "@/types/employee";
 import { useEmployees } from "@/hooks/useEmployees";
-import { Search, Users, CreditCard, Loader2 } from "lucide-react";
+import { Search, Users, CreditCard, Loader2, Link2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 const Index = () => {
-  const { employees, isLoading, addEmployee, updateEmployee, deleteEmployee, tagNfcCard, untagNfcCard } = useEmployees();
+  const { employees, isLoading, addEmployee, updateEmployee, deleteEmployee, tagNfcCard, untagNfcCard, generateMissingReferralIds } = useEmployees();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isNfcDialogOpen, setIsNfcDialogOpen] = useState(false);
   const [taggingEmployee, setTaggingEmployee] = useState<Employee | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
 
   const handleAddEmployee = async (data: EmployeeFormData) => {
     let success: boolean;
@@ -49,6 +51,12 @@ const Index = () => {
     setIsNfcDialogOpen(true);
   };
 
+  const handleGenerateReferralIds = async () => {
+    setIsGenerating(true);
+    await generateMissingReferralIds();
+    setIsGenerating(false);
+  };
+
   const filteredEmployees = employees.filter(emp => {
     const searchLower = searchQuery.toLowerCase();
     return (
@@ -61,6 +69,8 @@ const Index = () => {
   });
 
   const cardsTagged = employees.filter(emp => emp.nfcCardId).length;
+  const referralsGenerated = employees.filter(emp => emp.referralId).length;
+  const missingReferrals = employees.length - referralsGenerated;
 
   if (isLoading) {
     return (
@@ -103,6 +113,39 @@ const Index = () => {
                   </div>
                 </div>
               </div>
+              <div className="bg-card rounded-xl p-4 shadow-card border border-border animate-fade-in" style={{ animationDelay: "0.2s" }}>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <Link2 className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-semibold text-foreground">{referralsGenerated}</p>
+                    <p className="text-xs text-muted-foreground">Referral Links</p>
+                  </div>
+                </div>
+              </div>
+              {missingReferrals > 0 && (
+                <div className="bg-card rounded-xl p-4 shadow-card border border-border animate-fade-in flex items-center justify-center" style={{ animationDelay: "0.3s" }}>
+                  <Button
+                    onClick={handleGenerateReferralIds}
+                    disabled={isGenerating}
+                    size="sm"
+                    className="w-full"
+                  >
+                    {isGenerating ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="w-4 h-4 mr-2" />
+                        Generate {missingReferrals} Missing IDs
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Search */}

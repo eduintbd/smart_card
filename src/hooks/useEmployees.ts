@@ -211,6 +211,42 @@ export const useEmployees = () => {
     }
   };
 
+  const generateMissingReferralIds = async (): Promise<number> => {
+    const employeesWithoutReferral = employees.filter((e) => !e.referralId);
+    
+    if (employeesWithoutReferral.length === 0) {
+      toast({
+        title: "All set!",
+        description: "All employees already have referral IDs.",
+      });
+      return 0;
+    }
+
+    let successCount = 0;
+    
+    for (const employee of employeesWithoutReferral) {
+      try {
+        const referralId = generateReferralId(employee.firstName);
+        const { error } = await supabase
+          .from("employees")
+          .update({ referral_id: referralId })
+          .eq("id", employee.id);
+
+        if (!error) successCount++;
+      } catch (error) {
+        console.error(`Error generating referral ID for ${employee.firstName}:`, error);
+      }
+    }
+
+    toast({
+      title: "Referral IDs Generated",
+      description: `Created ${successCount} referral IDs for employees.`,
+    });
+
+    await fetchEmployees();
+    return successCount;
+  };
+
   useEffect(() => {
     fetchEmployees();
   }, []);
@@ -223,6 +259,7 @@ export const useEmployees = () => {
     deleteEmployee,
     tagNfcCard,
     untagNfcCard,
+    generateMissingReferralIds,
     refetch: fetchEmployees,
   };
 };
