@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import DigitalCard from "./pages/DigitalCard";
 import Order from "./pages/Order";
+import QRCodeGenerator from "./pages/QRCodeGenerator";
 
 const queryClient = new QueryClient();
 
@@ -20,6 +21,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/card/:id" element={<DigitalCard />} />
           <Route path="/order" element={<Order />} />
+          <Route path="/qr-generator" element={<QRCodeGenerator />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
