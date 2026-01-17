@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Employee } from "@/types/employee";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Edit2, Trash2, Nfc, Mail, Phone, CreditCard } from "lucide-react";
+import { Edit2, Trash2, Nfc, Mail, Phone, CreditCard, QrCode } from "lucide-react";
+import { QRCodeDialog } from "./QRCodeDialog";
 
 interface EmployeeCardProps {
   employee: Employee;
@@ -11,6 +13,7 @@ interface EmployeeCardProps {
 }
 
 export function EmployeeCard({ employee, onEdit, onDelete, onTagNfc }: EmployeeCardProps) {
+  const [qrDialogOpen, setQrDialogOpen] = useState(false);
   const initials = `${employee.firstName[0]}${employee.lastName[0]}`.toUpperCase();
   const hasNfcCard = !!employee.nfcCardId;
 
@@ -34,6 +37,15 @@ export function EmployeeCard({ employee, onEdit, onDelete, onTagNfc }: EmployeeC
             <p className="text-sm text-primary font-medium">{employee.jobTitle}</p>
             <p className="text-xs text-muted-foreground mt-0.5">{employee.department}</p>
           </div>
+          
+          {/* QR Code button */}
+          <button
+            onClick={() => setQrDialogOpen(true)}
+            className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors bg-primary/10 text-primary hover:bg-primary/20"
+            title="View QR Codes"
+          >
+            <QrCode className="w-4 h-4" />
+          </button>
           
           {/* NFC indicator - clickable */}
           <button
@@ -86,6 +98,13 @@ export function EmployeeCard({ employee, onEdit, onDelete, onTagNfc }: EmployeeC
           </Button>
         </div>
       </div>
+
+      {/* QR Code Dialog */}
+      <QRCodeDialog
+        employee={employee}
+        open={qrDialogOpen}
+        onOpenChange={setQrDialogOpen}
+      />
     </Card>
   );
 }
