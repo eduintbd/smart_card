@@ -25,7 +25,7 @@ export function isValidReferralId(id: string): boolean {
  * Generates the referral URL for eduintbd.ai/login with tracking parameters
  */
 export function generateReferralUrl(referralId: string, source: 'qr' | 'nfc' = 'qr'): string {
-  return `https://www.eduintbd.ai/login?ref=${encodeURIComponent(referralId)}&source=${source}`;
+  return `https://eduintbdwebsitebackup.lovable.app/login?ref=${encodeURIComponent(referralId)}&source=${source}`;
 }
 
 /**
