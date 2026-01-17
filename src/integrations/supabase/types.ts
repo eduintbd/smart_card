@@ -28,6 +28,7 @@ export type Database = {
           nfc_card_id: string | null
           phone: string
           photo_url: string | null
+          referral_id: string | null
           twitter: string | null
           updated_at: string
           website: string | null
@@ -45,6 +46,7 @@ export type Database = {
           nfc_card_id?: string | null
           phone: string
           photo_url?: string | null
+          referral_id?: string | null
           twitter?: string | null
           updated_at?: string
           website?: string | null
@@ -62,6 +64,7 @@ export type Database = {
           nfc_card_id?: string | null
           phone?: string
           photo_url?: string | null
+          referral_id?: string | null
           twitter?: string | null
           updated_at?: string
           website?: string | null

@@ -11,9 +11,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Nfc, CreditCard, Check, X, Loader2, Smartphone, Pencil, ExternalLink } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Nfc, CreditCard, Check, X, Loader2, Smartphone, Pencil, ExternalLink, Link2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { nfcService } from "@/services/nfcService";
+import { generateNfcReferralUrl } from "@/utils/referralIdGenerator";
 
 interface TagNfcDialogProps {
   open: boolean;
@@ -36,6 +38,7 @@ export function TagNfcDialog({
   const [isWriting, setIsWriting] = useState(false);
   const [nfcSupported, setNfcSupported] = useState(false);
   const [activeTab, setActiveTab] = useState<"manage" | "write">("manage");
+  const [writeMode, setWriteMode] = useState<"digital" | "referral">("referral");
   const { toast } = useToast();
 
   useEffect(() => {
@@ -48,6 +51,7 @@ export function TagNfcDialog({
       setIsScanning(false);
       setIsWriting(false);
       setActiveTab("manage");
+      setWriteMode("referral");
     }
   }, [open]);
 
@@ -98,7 +102,18 @@ export function TagNfcDialog({
     }
 
     setIsWriting(true);
-    const cardUrl = `${window.location.origin}/card/${employee.id}`;
+    
+    // Choose URL based on write mode
+    let cardUrl: string;
+    let successMessage: string;
+    
+    if (writeMode === "referral" && employee.referralId) {
+      cardUrl = generateNfcReferralUrl(employee.referralId);
+      successMessage = "Referral link written to NFC card.";
+    } else {
+      cardUrl = `${window.location.origin}/card/${employee.id}`;
+      successMessage = "Digital business card written to NFC card.";
+    }
 
     toast({
       title: "Ready to Write",
@@ -109,7 +124,7 @@ export function TagNfcDialog({
       await nfcService.writeUrl(cardUrl);
       toast({
         title: "Success!",
-        description: "Digital business card written to NFC card.",
+        description: successMessage,
       });
     } catch (error: any) {
       toast({
@@ -144,7 +159,9 @@ export function TagNfcDialog({
   };
 
   const hasExistingCard = employee?.nfcCardId;
-  const cardPreviewUrl = employee ? `${window.location.origin}/card/${employee.id}` : "";
+  const digitalCardUrl = employee ? `${window.location.origin}/card/${employee.id}` : "";
+  const referralUrl = employee?.referralId ? generateNfcReferralUrl(employee.referralId) : null;
+  const activeUrl = writeMode === "referral" && referralUrl ? referralUrl : digitalCardUrl;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -294,19 +311,48 @@ export function TagNfcDialog({
 
           {/* Write to Card Tab */}
           <TabsContent value="write" className="space-y-4 mt-4">
-            <div className="p-4 bg-secondary/50 rounded-lg">
-              <h4 className="text-sm font-medium text-foreground mb-2">
-                What gets written to the card?
-              </h4>
-              <p className="text-sm text-muted-foreground mb-3">
-                The card will contain a link to {employee?.firstName}'s digital business card. 
-                When someone taps the card with their phone, they'll see the contact info and can save it directly.
-              </p>
-              
+            {/* Write Mode Selection */}
+            <div className="space-y-3">
+              <Label className="text-sm font-medium">What to write:</Label>
+              <RadioGroup
+                value={writeMode}
+                onValueChange={(v) => setWriteMode(v as "digital" | "referral")}
+                className="space-y-2"
+              >
+                <div className={`flex items-center space-x-3 p-3 rounded-lg border transition-colors ${writeMode === "referral" ? "border-primary bg-primary/5" : "border-border"}`}>
+                  <RadioGroupItem value="referral" id="referral" disabled={!referralUrl} />
+                  <Label htmlFor="referral" className="flex-1 cursor-pointer">
+                    <div className="flex items-center gap-2">
+                      <Link2 className="w-4 h-4 text-primary" />
+                      <span className="font-medium">Referral Link</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {referralUrl ? "Links to eduintbd.ai/login with referral tracking" : "No referral ID available"}
+                    </p>
+                  </Label>
+                </div>
+                <div className={`flex items-center space-x-3 p-3 rounded-lg border transition-colors ${writeMode === "digital" ? "border-primary bg-primary/5" : "border-border"}`}>
+                  <RadioGroupItem value="digital" id="digital" />
+                  <Label htmlFor="digital" className="flex-1 cursor-pointer">
+                    <div className="flex items-center gap-2">
+                      <CreditCard className="w-4 h-4 text-primary" />
+                      <span className="font-medium">Digital Business Card</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Links to contact info page
+                    </p>
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            {/* URL Preview */}
+            <div className="p-3 bg-secondary/50 rounded-lg">
+              <p className="text-xs text-muted-foreground mb-2">URL to be written:</p>
               <div className="flex items-center gap-2 p-2 bg-background rounded border text-xs font-mono text-muted-foreground overflow-hidden">
-                <span className="truncate">{cardPreviewUrl}</span>
+                <span className="truncate flex-1">{activeUrl}</span>
                 <a 
-                  href={cardPreviewUrl} 
+                  href={activeUrl} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="shrink-0 text-primary hover:text-primary/80"
@@ -319,7 +365,7 @@ export function TagNfcDialog({
             <Button
               className="w-full h-16"
               onClick={handleWriteToCard}
-              disabled={isWriting}
+              disabled={isWriting || (writeMode === "referral" && !referralUrl)}
             >
               {isWriting ? (
                 <>
@@ -329,7 +375,7 @@ export function TagNfcDialog({
               ) : (
                 <>
                   <Pencil className="w-5 h-5 mr-2" />
-                  Write Digital Card to NFC
+                  Write {writeMode === "referral" ? "Referral Link" : "Digital Card"} to NFC
                 </>
               )}
             </Button>
