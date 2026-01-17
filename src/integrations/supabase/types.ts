@@ -29,6 +29,7 @@ export type Database = {
           phone: string
           photo_url: string | null
           referral_id: string | null
+          scan_success_rate: number | null
           twitter: string | null
           updated_at: string
           website: string | null
@@ -47,6 +48,7 @@ export type Database = {
           phone: string
           photo_url?: string | null
           referral_id?: string | null
+          scan_success_rate?: number | null
           twitter?: string | null
           updated_at?: string
           website?: string | null
@@ -65,6 +67,7 @@ export type Database = {
           phone?: string
           photo_url?: string | null
           referral_id?: string | null
+          scan_success_rate?: number | null
           twitter?: string | null
           updated_at?: string
           website?: string | null
@@ -124,28 +127,73 @@ export type Database = {
       }
       nfc_taps: {
         Row: {
+          browser_name: string | null
+          browser_version: string | null
           created_at: string
           device_info: string | null
+          device_language: string | null
           employee_id: string | null
           id: string
+          ip_address_anonymized: string | null
+          location_lat: number | null
+          location_lng: number | null
+          os_name: string | null
+          os_version: string | null
           referral_id: string
+          retry_count: number | null
+          scan_duration_ms: number | null
+          screen_height: number | null
+          screen_width: number | null
           source: string
+          tag_capacity: number | null
+          tag_manufacturer: string | null
+          tag_technology: string | null
         }
         Insert: {
+          browser_name?: string | null
+          browser_version?: string | null
           created_at?: string
           device_info?: string | null
+          device_language?: string | null
           employee_id?: string | null
           id?: string
+          ip_address_anonymized?: string | null
+          location_lat?: number | null
+          location_lng?: number | null
+          os_name?: string | null
+          os_version?: string | null
           referral_id: string
+          retry_count?: number | null
+          scan_duration_ms?: number | null
+          screen_height?: number | null
+          screen_width?: number | null
           source?: string
+          tag_capacity?: number | null
+          tag_manufacturer?: string | null
+          tag_technology?: string | null
         }
         Update: {
+          browser_name?: string | null
+          browser_version?: string | null
           created_at?: string
           device_info?: string | null
+          device_language?: string | null
           employee_id?: string | null
           id?: string
+          ip_address_anonymized?: string | null
+          location_lat?: number | null
+          location_lng?: number | null
+          os_name?: string | null
+          os_version?: string | null
           referral_id?: string
+          retry_count?: number | null
+          scan_duration_ms?: number | null
+          screen_height?: number | null
+          screen_width?: number | null
           source?: string
+          tag_capacity?: number | null
+          tag_manufacturer?: string | null
+          tag_technology?: string | null
         }
         Relationships: [
           {
@@ -156,6 +204,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      offline_queue: {
+        Row: {
+          created_at: string
+          device_id: string | null
+          error_message: string | null
+          id: string
+          last_retry_at: string | null
+          operation_type: string
+          payload: Json
+          retry_count: number
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          device_id?: string | null
+          error_message?: string | null
+          id?: string
+          last_retry_at?: string | null
+          operation_type: string
+          payload: Json
+          retry_count?: number
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          device_id?: string | null
+          error_message?: string | null
+          id?: string
+          last_retry_at?: string | null
+          operation_type?: string
+          payload?: Json
+          retry_count?: number
+          status?: string
+        }
+        Relationships: []
       }
       orders: {
         Row: {

@@ -23,6 +23,11 @@ export interface RecentTap {
   deviceInfo: string | null;
   createdAt: string;
   employeeName: string;
+  browserName?: string;
+  osName?: string;
+  tagTechnology?: string;
+  scanDurationMs?: number;
+  hasLocation?: boolean;
 }
 
 export function useNfcAnalytics() {
@@ -107,7 +112,7 @@ export function useNfcAnalytics() {
         setEmployeeStats(stats.sort((a, b) => b.tapCount - a.tapCount));
       }
 
-      // Fetch recent taps
+      // Fetch recent taps with enhanced fields
       const { data: taps } = await supabase
         .from('nfc_taps')
         .select(`
@@ -116,6 +121,11 @@ export function useNfcAnalytics() {
           source,
           device_info,
           created_at,
+          browser_name,
+          os_name,
+          tag_technology,
+          scan_duration_ms,
+          location_lat,
           employees (first_name, last_name)
         `)
         .order('created_at', { ascending: false })
@@ -132,6 +142,11 @@ export function useNfcAnalytics() {
             employeeName: tap.employees 
               ? `${tap.employees.first_name} ${tap.employees.last_name}`
               : 'Unknown',
+            browserName: tap.browser_name,
+            osName: tap.os_name,
+            tagTechnology: tap.tag_technology,
+            scanDurationMs: tap.scan_duration_ms,
+            hasLocation: tap.location_lat != null,
           }))
         );
       }
