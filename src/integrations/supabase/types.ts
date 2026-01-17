@@ -71,6 +71,92 @@ export type Database = {
         }
         Relationships: []
       }
+      leads: {
+        Row: {
+          company: string | null
+          created_at: string
+          email: string | null
+          employee_id: string | null
+          id: string
+          name: string
+          notes: string | null
+          phone: string | null
+          tap_id: string | null
+        }
+        Insert: {
+          company?: string | null
+          created_at?: string
+          email?: string | null
+          employee_id?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          phone?: string | null
+          tap_id?: string | null
+        }
+        Update: {
+          company?: string | null
+          created_at?: string
+          email?: string | null
+          employee_id?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          tap_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leads_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_tap_id_fkey"
+            columns: ["tap_id"]
+            isOneToOne: false
+            referencedRelation: "nfc_taps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nfc_taps: {
+        Row: {
+          created_at: string
+          device_info: string | null
+          employee_id: string | null
+          id: string
+          referral_id: string
+          source: string
+        }
+        Insert: {
+          created_at?: string
+          device_info?: string | null
+          employee_id?: string | null
+          id?: string
+          referral_id: string
+          source?: string
+        }
+        Update: {
+          created_at?: string
+          device_info?: string | null
+          employee_id?: string | null
+          id?: string
+          referral_id?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nfc_taps_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           company: string
