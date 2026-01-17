@@ -68,8 +68,11 @@ export function generateVCard(employee: Employee, fields: VCardFields = defaultV
   return lines.join("\n");
 }
 
+const PRODUCTION_URL = "https://nfc-handshake.lovable.app";
+
 export function generateDigitalCardUrl(employeeId: string, baseUrl?: string): string {
-  const base = baseUrl || window.location.origin;
+  // Always use production URL for QR codes to ensure public accessibility
+  const base = baseUrl || PRODUCTION_URL;
   return `${base}/card/${employeeId}`;
 }
 
