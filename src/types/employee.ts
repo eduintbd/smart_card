@@ -12,6 +12,7 @@ export interface Employee {
   twitter?: string;
   photoUrl?: string;
   nfcCardId?: string;
+  referralId?: string;
   createdAt: Date;
   updatedAt: Date;
 }

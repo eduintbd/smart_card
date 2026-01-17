@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Employee, EmployeeFormData } from "@/types/employee";
 import { useToast } from "@/hooks/use-toast";
+import { generateReferralId } from "@/utils/referralIdGenerator";
 
 export const useEmployees = () => {
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -31,6 +32,7 @@ export const useEmployees = () => {
         twitter: row.twitter || undefined,
         photoUrl: row.photo_url || undefined,
         nfcCardId: row.nfc_card_id || undefined,
+        referralId: row.referral_id || undefined,
         createdAt: new Date(row.created_at),
         updatedAt: new Date(row.updated_at),
       }));
@@ -50,6 +52,9 @@ export const useEmployees = () => {
 
   const addEmployee = async (data: EmployeeFormData): Promise<boolean> => {
     try {
+      // Generate a unique referral ID
+      const referralId = generateReferralId(data.firstName);
+      
       const { error } = await supabase.from("employees").insert({
         first_name: data.firstName,
         last_name: data.lastName,
@@ -62,13 +67,14 @@ export const useEmployees = () => {
         linkedin: data.linkedin || null,
         twitter: data.twitter || null,
         photo_url: data.photoUrl || null,
+        referral_id: referralId,
       });
 
       if (error) throw error;
 
       toast({
         title: "Employee added",
-        description: `${data.firstName} ${data.lastName}'s card is ready for NFC programming.`,
+        description: `${data.firstName} ${data.lastName}'s card is ready with referral ID: ${referralId}`,
       });
 
       await fetchEmployees();

@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, QrCode, Download, Settings2 } from "lucide-react";
+import { ArrowLeft, QrCode, Download, Settings2, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -18,6 +18,7 @@ import {
   generateVCard,
   generateDigitalCardUrl,
 } from "@/utils/vCardGenerator";
+import { generateQrReferralUrl } from "@/utils/referralIdGenerator";
 import { QRCodeCanvas } from "qrcode.react";
 
 export default function QRCodeGenerator() {
@@ -29,7 +30,7 @@ export default function QRCodeGenerator() {
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
   const bulkDownloadRef = useRef<HTMLDivElement>(null);
 
-  const handleBulkDownload = async (type: "static" | "dynamic") => {
+  const handleBulkDownload = async (type: "static" | "dynamic" | "referral") => {
     if (!employees.length) return;
 
     // Create a temporary container for rendering QR codes
@@ -39,10 +40,14 @@ export default function QRCodeGenerator() {
     document.body.appendChild(container);
 
     for (const employee of employees) {
-      const value =
-        type === "static"
-          ? generateVCard(employee, fields)
-          : generateDigitalCardUrl(employee.id);
+      let value: string;
+      if (type === "static") {
+        value = generateVCard(employee, fields);
+      } else if (type === "referral" && employee.referralId) {
+        value = generateQrReferralUrl(employee.referralId);
+      } else {
+        value = generateDigitalCardUrl(employee.id);
+      }
       const filename = `${employee.firstName}-${employee.lastName}-${type}-qr`;
 
       // Create canvas element
@@ -121,12 +126,20 @@ export default function QRCodeGenerator() {
 
             <div className="flex items-center gap-2">
               <Button
+                variant="default"
+                onClick={() => handleBulkDownload("referral")}
+                disabled={!employees.length}
+              >
+                <Download className="w-4 h-4 mr-2" />
+                Download All Referral
+              </Button>
+              <Button
                 variant="outline"
                 onClick={() => handleBulkDownload("static")}
                 disabled={!employees.length}
               >
                 <Download className="w-4 h-4 mr-2" />
-                Download All Static
+                All vCards
               </Button>
               <Button
                 variant="outline"
@@ -134,7 +147,7 @@ export default function QRCodeGenerator() {
                 disabled={!employees.length}
               >
                 <Download className="w-4 h-4 mr-2" />
-                Download All Dynamic
+                All Dynamic
               </Button>
             </div>
           </div>
@@ -178,7 +191,11 @@ export default function QRCodeGenerator() {
             <span className="text-sm text-muted-foreground ml-2">Employees</span>
           </div>
           <div className="bg-primary/10 rounded-lg px-4 py-2">
-            <span className="text-2xl font-bold text-primary">{employees.length * 2}</span>
+            <span className="text-2xl font-bold text-primary">{employees.filter(e => e.referralId).length}</span>
+            <span className="text-sm text-muted-foreground ml-2">Referral IDs</span>
+          </div>
+          <div className="bg-primary/10 rounded-lg px-4 py-2">
+            <span className="text-2xl font-bold text-primary">{employees.length * 3}</span>
             <span className="text-sm text-muted-foreground ml-2">Total QR Codes</span>
           </div>
         </div>
@@ -200,6 +217,7 @@ export default function QRCodeGenerator() {
             {employees.map((employee) => {
               const vCardData = generateVCard(employee, fields);
               const digitalCardUrl = generateDigitalCardUrl(employee.id);
+              const referralUrl = employee.referralId ? generateQrReferralUrl(employee.referralId) : null;
               const initials = `${employee.firstName[0]}${employee.lastName[0]}`.toUpperCase();
 
               return (
@@ -209,7 +227,7 @@ export default function QRCodeGenerator() {
                       <div className="w-12 h-12 rounded-xl bg-gradient-primary flex items-center justify-center text-primary-foreground font-semibold shrink-0">
                         {initials}
                       </div>
-                      <div>
+                      <div className="flex-1">
                         <h3 className="font-semibold text-lg text-foreground">
                           {employee.firstName} {employee.lastName}
                         </h3>
@@ -218,13 +236,53 @@ export default function QRCodeGenerator() {
                           {employee.department} • {employee.company}
                         </p>
                       </div>
+                      {employee.referralId && (
+                        <div className="flex items-center gap-1.5 px-2 py-1 bg-primary/10 rounded-md text-xs font-mono text-primary">
+                          <Link2 className="w-3 h-3" />
+                          {employee.referralId}
+                        </div>
+                      )}
                     </div>
 
-                    <Tabs defaultValue="static" className="w-full">
-                      <TabsList className="grid w-full grid-cols-2 mb-4">
-                        <TabsTrigger value="static">Static (vCard)</TabsTrigger>
-                        <TabsTrigger value="dynamic">Dynamic (URL)</TabsTrigger>
+                    <Tabs defaultValue="referral" className="w-full">
+                      <TabsList className="grid w-full grid-cols-3 mb-4">
+                        <TabsTrigger value="referral">Referral</TabsTrigger>
+                        <TabsTrigger value="static">vCard</TabsTrigger>
+                        <TabsTrigger value="dynamic">Dynamic</TabsTrigger>
                       </TabsList>
+
+                      <TabsContent value="referral">
+                        <div className="flex flex-col md:flex-row items-center gap-6">
+                          {referralUrl ? (
+                            <>
+                              <QRCodeDisplay
+                                value={referralUrl}
+                                size={size}
+                                fgColor={fgColor}
+                                bgColor={bgColor}
+                                downloadFilename={`${employee.firstName}-${employee.lastName}-referral-qr`}
+                              />
+                              <div className="flex-1 text-sm text-muted-foreground">
+                                <p className="font-medium text-foreground mb-2">
+                                  Referral QR Code
+                                </p>
+                                <p className="mb-2">
+                                  Links to eduintbd.ai/login with referral tracking.
+                                  Pre-fills the referral ID when scanned.
+                                </p>
+                                <div className="p-2 bg-muted rounded-lg mt-2">
+                                  <code className="text-xs break-all">{referralUrl}</code>
+                                </div>
+                              </div>
+                            </>
+                          ) : (
+                            <div className="w-full text-center py-8 text-muted-foreground">
+                              <p>No referral ID assigned.</p>
+                              <p className="text-xs mt-1">Re-save the employee to generate one.</p>
+                            </div>
+                          )}
+                        </div>
+                      </TabsContent>
 
                       <TabsContent value="static">
                         <div className="flex flex-col md:flex-row items-center gap-6">
