@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 const Index = () => {
-  const { employees, isLoading, addEmployee, updateEmployee, deleteEmployee, tagNfcCard, untagNfcCard, generateMissingReferralIds } = useEmployees();
+  const { employees, isLoading, addEmployee, updateEmployee, deleteEmployee, tagNfcCard, untagNfcCard, generateReferralIdForEmployee, generateMissingReferralIds } = useEmployees();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -168,6 +168,7 @@ const Index = () => {
                     onEdit={handleEdit}
                     onDelete={handleDelete}
                     onTagNfc={handleTagNfc}
+                    onGenerateReferralId={generateReferralIdForEmployee}
                   />
                 </div>
               ))}

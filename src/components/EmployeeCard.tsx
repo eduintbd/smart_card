@@ -12,9 +12,10 @@ interface EmployeeCardProps {
   onEdit: (employee: Employee) => void;
   onDelete: (id: string) => void;
   onTagNfc: (employee: Employee) => void;
+  onGenerateReferralId?: (employeeId: string) => Promise<string | null>;
 }
 
-export function EmployeeCard({ employee, onEdit, onDelete, onTagNfc }: EmployeeCardProps) {
+export function EmployeeCard({ employee, onEdit, onDelete, onTagNfc, onGenerateReferralId }: EmployeeCardProps) {
   const [qrDialogOpen, setQrDialogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
@@ -142,6 +143,7 @@ export function EmployeeCard({ employee, onEdit, onDelete, onTagNfc }: EmployeeC
         employee={employee}
         open={qrDialogOpen}
         onOpenChange={setQrDialogOpen}
+        onGenerateReferralId={onGenerateReferralId}
       />
     </Card>
   );

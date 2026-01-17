@@ -211,6 +211,37 @@ export const useEmployees = () => {
     }
   };
 
+  const generateReferralIdForEmployee = async (employeeId: string): Promise<string | null> => {
+    const employee = employees.find((e) => e.id === employeeId);
+    if (!employee) return null;
+
+    try {
+      const referralId = generateReferralId(employee.firstName);
+      const { error } = await supabase
+        .from("employees")
+        .update({ referral_id: referralId })
+        .eq("id", employeeId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Referral ID Generated",
+        description: `${employee.firstName} ${employee.lastName} now has referral ID: ${referralId}`,
+      });
+
+      await fetchEmployees();
+      return referralId;
+    } catch (error) {
+      console.error("Error generating referral ID:", error);
+      toast({
+        title: "Error",
+        description: "Failed to generate referral ID.",
+        variant: "destructive",
+      });
+      return null;
+    }
+  };
+
   const generateMissingReferralIds = async (): Promise<number> => {
     const employeesWithoutReferral = employees.filter((e) => !e.referralId);
     
@@ -259,6 +290,7 @@ export const useEmployees = () => {
     deleteEmployee,
     tagNfcCard,
     untagNfcCard,
+    generateReferralIdForEmployee,
     generateMissingReferralIds,
     refetch: fetchEmployees,
   };
