@@ -16,7 +16,7 @@ interface QRCodeDisplayProps {
 export function QRCodeDisplay({
   value,
   size = 128,
-  fgColor = "#0d9488",
+  fgColor = "#000000",
   bgColor = "#ffffff",
   label,
   showDownload = true,
