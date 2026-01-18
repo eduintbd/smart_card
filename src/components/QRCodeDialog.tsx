@@ -25,13 +25,29 @@ interface QRCodeDialogProps {
   onGenerateReferralId?: (employeeId: string) => Promise<string | null>;
 }
 
+const COLOR_PRESETS = [
+  { name: "Yellow", fg: "#F59E0B", bg: "#FFFBEB", border: "border-yellow-400" },
+  { name: "Classic", fg: "#000000", bg: "#FFFFFF", border: "border-gray-400" },
+  { name: "Blue", fg: "#2563EB", bg: "#EFF6FF", border: "border-blue-400" },
+  { name: "Green", fg: "#16A34A", bg: "#F0FDF4", border: "border-green-400" },
+  { name: "Purple", fg: "#9333EA", bg: "#FAF5FF", border: "border-purple-400" },
+  { name: "Red", fg: "#DC2626", bg: "#FEF2F2", border: "border-red-400" },
+];
+
 export function QRCodeDialog({ employee, open, onOpenChange, onGenerateReferralId }: QRCodeDialogProps) {
   const [copied, setCopied] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [fgColor, setFgColor] = useState("#000000");
-  const [bgColor, setBgColor] = useState("#ffffff");
+  const [fgColor, setFgColor] = useState("#F59E0B"); // Yellow as default
+  const [bgColor, setBgColor] = useState("#FFFBEB");
   const [showCustomizer, setShowCustomizer] = useState(false);
+  const [activePreset, setActivePreset] = useState("Yellow");
   const { toast } = useToast();
+
+  const applyPreset = (preset: typeof COLOR_PRESETS[0]) => {
+    setFgColor(preset.fg);
+    setBgColor(preset.bg);
+    setActivePreset(preset.name);
+  };
 
   if (!employee) return null;
 
@@ -67,16 +83,40 @@ export function QRCodeDialog({ employee, open, onOpenChange, onGenerateReferralI
           </DialogDescription>
         </DialogHeader>
 
-        {/* Color Customizer */}
+        {/* Color Presets */}
+        <div className="space-y-2">
+          <Label className="text-xs font-medium">Color Theme</Label>
+          <div className="flex flex-wrap gap-2">
+            {COLOR_PRESETS.map((preset) => (
+              <button
+                key={preset.name}
+                onClick={() => applyPreset(preset)}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border-2 text-xs font-medium transition-all ${
+                  activePreset === preset.name
+                    ? `${preset.border} bg-muted`
+                    : "border-transparent bg-muted/50 hover:bg-muted"
+                }`}
+              >
+                <span
+                  className="w-3 h-3 rounded-full border border-border"
+                  style={{ backgroundColor: preset.fg }}
+                />
+                {preset.name}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Advanced Color Customizer */}
         <Collapsible open={showCustomizer} onOpenChange={setShowCustomizer}>
           <CollapsibleTrigger asChild>
-            <Button variant="outline" size="sm" className="w-full gap-2 mb-2">
-              <Palette className="w-4 h-4" />
-              Customize Colors
-              {showCustomizer ? <ChevronUp className="w-4 h-4 ml-auto" /> : <ChevronDown className="w-4 h-4 ml-auto" />}
+            <Button variant="ghost" size="sm" className="w-full gap-2 text-xs text-muted-foreground">
+              <Palette className="w-3.5 h-3.5" />
+              Custom Colors
+              {showCustomizer ? <ChevronUp className="w-3.5 h-3.5 ml-auto" /> : <ChevronDown className="w-3.5 h-3.5 ml-auto" />}
             </Button>
           </CollapsibleTrigger>
-          <CollapsibleContent className="space-y-3 pb-4">
+          <CollapsibleContent className="space-y-3 pt-2 pb-2">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium">QR Color</Label>
@@ -84,13 +124,19 @@ export function QRCodeDialog({ employee, open, onOpenChange, onGenerateReferralI
                   <Input
                     type="color"
                     value={fgColor}
-                    onChange={(e) => setFgColor(e.target.value)}
+                    onChange={(e) => {
+                      setFgColor(e.target.value);
+                      setActivePreset("");
+                    }}
                     className="w-10 h-8 p-0.5 cursor-pointer"
                   />
                   <Input
                     type="text"
                     value={fgColor}
-                    onChange={(e) => setFgColor(e.target.value)}
+                    onChange={(e) => {
+                      setFgColor(e.target.value);
+                      setActivePreset("");
+                    }}
                     className="flex-1 h-8 text-xs"
                     placeholder="#000000"
                   />
@@ -102,13 +148,19 @@ export function QRCodeDialog({ employee, open, onOpenChange, onGenerateReferralI
                   <Input
                     type="color"
                     value={bgColor}
-                    onChange={(e) => setBgColor(e.target.value)}
+                    onChange={(e) => {
+                      setBgColor(e.target.value);
+                      setActivePreset("");
+                    }}
                     className="w-10 h-8 p-0.5 cursor-pointer"
                   />
                   <Input
                     type="text"
                     value={bgColor}
-                    onChange={(e) => setBgColor(e.target.value)}
+                    onChange={(e) => {
+                      setBgColor(e.target.value);
+                      setActivePreset("");
+                    }}
                     className="flex-1 h-8 text-xs"
                     placeholder="#ffffff"
                   />
