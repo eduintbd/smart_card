@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useEffect } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
@@ -23,14 +23,32 @@ export function QRCodeDisplay({
   downloadFilename = "qrcode",
 }: QRCodeDisplayProps) {
   const qrRef = useRef<HTMLDivElement>(null);
+  const canvasSize = size + 32; // Add padding for the download
 
   const handleDownload = () => {
-    const canvas = qrRef.current?.querySelector("canvas");
-    if (!canvas) return;
+    const originalCanvas = qrRef.current?.querySelector("canvas");
+    if (!originalCanvas) return;
 
+    // Create a new canvas with proper background
+    const downloadCanvas = document.createElement("canvas");
+    const padding = 16;
+    downloadCanvas.width = size + padding * 2;
+    downloadCanvas.height = size + padding * 2;
+    
+    const ctx = downloadCanvas.getContext("2d");
+    if (!ctx) return;
+
+    // Fill background
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, downloadCanvas.width, downloadCanvas.height);
+
+    // Draw the QR code centered
+    ctx.drawImage(originalCanvas, padding, padding, size, size);
+
+    // Download
     const link = document.createElement("a");
     link.download = `${downloadFilename}.png`;
-    link.href = canvas.toDataURL("image/png");
+    link.href = downloadCanvas.toDataURL("image/png");
     link.click();
   };
 
@@ -41,14 +59,15 @@ export function QRCodeDisplay({
       )}
       <div
         ref={qrRef}
-        className="p-3 bg-white rounded-xl shadow-card border border-border"
+        className="p-4 rounded-xl shadow-card border border-border"
+        style={{ backgroundColor: bgColor }}
       >
         <QRCodeCanvas
           value={value}
           size={size}
           fgColor={fgColor}
           bgColor={bgColor}
-          level="M"
+          level="H"
           includeMargin={false}
         />
       </div>
