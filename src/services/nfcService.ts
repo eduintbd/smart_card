@@ -1,7 +1,4 @@
 import { Capacitor } from '@capacitor/core';
-import { getDeviceFingerprint, getDeviceLocation, DeviceFingerprint, LocationData } from '@/utils/deviceFingerprint';
-import { analyzeTag, calculateQualityScore, TagSpecification, ScanQualityMetrics } from '@/utils/tagAnalyzer';
-import { offlineQueue } from '@/utils/offlineQueue';
 
 // Type declarations for Web NFC API
 declare global {
@@ -39,48 +36,14 @@ export type NfcPlatform = 'native-ios' | 'native-android' | 'web-nfc' | 'unsuppo
 
 export interface NfcScanResult {
   cardId: string;
-  tagSpecs: TagSpecification;
-  qualityMetrics: ScanQualityMetrics;
-  deviceFingerprint: DeviceFingerprint;
-  location: LocationData | null;
 }
 
 export interface NfcWriteOptions {
   url: string;
 }
 
-export interface NfcWriteResult {
-  success: boolean;
-  durationMs: number;
-  retryCount: number;
-}
-
-export interface ContinuousScanOptions {
-  onCardScanned: (result: NfcScanResult) => void;
-  onError: (error: Error) => void;
-  onComplete?: () => void;
-}
-
-export interface BulkWriteProgress {
-  total: number;
-  completed: number;
-  failed: number;
-  currentCard: number;
-}
-
-export interface BulkWriteOptions {
-  urls: string[];
-  onProgress: (progress: BulkWriteProgress) => void;
-  onCardReady: () => Promise<void>;
-}
-
 class NfcService {
   private reader: NDEFReader | null = null;
-  private isContinuousScanning = false;
-  private scanStartTime = 0;
-  private currentRetryCount = 0;
-  private maxRetries = 3;
-  private retryDelayMs = 500;
 
   /**
    * Detect the current platform and NFC support
@@ -134,13 +97,16 @@ class NfcService {
   }
 
   /**
-   * Start scanning for NFC cards with enhanced data collection
-   * Returns a promise that resolves with the card ID and specs when a card is detected
+   * Start scanning for NFC cards
+   * Returns a promise that resolves with the card ID when a card is detected
    */
   async scanCard(): Promise<NfcScanResult> {
     const platform = this.getPlatform();
     
     if (platform === 'native-ios' || platform === 'native-android') {
+      // For native platforms, we'll use a simple prompt approach
+      // The actual native NFC plugin would be integrated here
+      // For now, this shows that native is available but requires the plugin
       throw new Error('Native NFC scanning requires the app to be built. Use "npm run build" then "npx cap sync" and run on device.');
     }
     
@@ -152,60 +118,21 @@ class NfcService {
   }
 
   private async scanWithWebNFC(): Promise<NfcScanResult> {
-    this.scanStartTime = Date.now();
-    this.currentRetryCount = 0;
-
-    return this.attemptScan();
-  }
-
-  private async attemptScan(): Promise<NfcScanResult> {
     return new Promise(async (resolve, reject) => {
       try {
         this.reader = new window.NDEFReader();
         await this.reader.scan();
         
-        // Get device info in parallel
-        const [location] = await Promise.all([
-          getDeviceLocation(),
-        ]);
-        
-        const deviceFingerprint = getDeviceFingerprint();
-
         this.reader.addEventListener('reading', (event: NDEFReadingEvent) => {
-          const scanDuration = Date.now() - this.scanStartTime;
           const cardId = event.serialNumber.replace(/:/g, '').toUpperCase();
-          
-          // Analyze the tag
-          const tagSpecs = analyzeTag(cardId);
-          const qualityMetrics = calculateQualityScore(scanDuration, this.currentRetryCount);
-          
-          resolve({
-            cardId,
-            tagSpecs,
-            qualityMetrics,
-            deviceFingerprint,
-            location,
-          });
+          resolve({ cardId });
         });
         
-        this.reader.addEventListener('readingerror', async () => {
-          this.currentRetryCount++;
-          
-          if (this.currentRetryCount < this.maxRetries) {
-            // Wait and retry
-            await new Promise(r => setTimeout(r, this.retryDelayMs));
-            try {
-              const result = await this.attemptScan();
-              resolve(result);
-            } catch (err) {
-              reject(err);
-            }
-          } else {
-            reject(new Error('Could not read the NFC card after multiple attempts. Try repositioning the card.'));
-          }
+        this.reader.addEventListener('readingerror', () => {
+          reject(new Error('Could not read the NFC card. Try again.'));
         });
-      } catch (error: unknown) {
-        if (error instanceof Error && error.name === 'NotAllowedError') {
+      } catch (error: any) {
+        if (error.name === 'NotAllowedError') {
           reject(new Error('NFC permission denied. Please allow NFC access.'));
         } else {
           reject(error);
@@ -215,51 +142,14 @@ class NfcService {
   }
 
   /**
-   * Start continuous scanning mode for multiple cards
+   * Write a URL to an NFC card
+   * The card will open this URL when tapped by any NFC-enabled device
    */
-  async startContinuousScan(options: ContinuousScanOptions): Promise<void> {
-    if (this.isContinuousScanning) {
-      throw new Error('Continuous scanning is already active');
-    }
-
-    this.isContinuousScanning = true;
-
-    while (this.isContinuousScanning) {
-      try {
-        const result = await this.scanCard();
-        options.onCardScanned(result);
-        
-        // Small delay between scans
-        await new Promise(r => setTimeout(r, 1000));
-      } catch (error) {
-        options.onError(error as Error);
-        
-        // If error is critical, stop scanning
-        if (error instanceof Error && error.name === 'NotAllowedError') {
-          this.isContinuousScanning = false;
-          break;
-        }
-      }
-    }
-
-    options.onComplete?.();
-  }
-
-  /**
-   * Stop continuous scanning
-   */
-  stopContinuousScan(): void {
-    this.isContinuousScanning = false;
-    this.stopScanning();
-  }
-
-  /**
-   * Write a URL to an NFC card with retry logic
-   */
-  async writeUrl(url: string): Promise<NfcWriteResult> {
+  async writeUrl(url: string): Promise<void> {
     const platform = this.getPlatform();
     
     if (platform === 'native-ios' || platform === 'native-android') {
+      // For native platforms, we'll need the actual plugin
       throw new Error('Native NFC writing requires the app to be built. Use "npm run build" then "npx cap sync" and run on device.');
     }
     
@@ -270,125 +160,18 @@ class NfcService {
     throw new Error('NFC writing is not supported on this platform');
   }
 
-  private async writeWithWebNFC(url: string): Promise<NfcWriteResult> {
-    const startTime = Date.now();
-    let retryCount = 0;
-    
-    while (retryCount <= this.maxRetries) {
-      try {
-        const ndef = new window.NDEFReader();
-        await ndef.write({
-          records: [{ recordType: 'url', data: url }]
-        });
-        
-        return {
-          success: true,
-          durationMs: Date.now() - startTime,
-          retryCount,
-        };
-      } catch (error: unknown) {
-        retryCount++;
-        
-        if (error instanceof Error && error.name === 'NotAllowedError') {
-          throw new Error('NFC permission denied. Please allow NFC access.');
-        }
-        
-        if (retryCount > this.maxRetries) {
-          // Queue for offline retry
-          await this.queueFailedWrite(url, error instanceof Error ? error.message : 'Unknown error');
-          throw new Error('Failed to write to NFC card. Operation queued for retry.');
-        }
-        
-        // Wait before retry
-        await new Promise(r => setTimeout(r, this.retryDelayMs * retryCount));
+  private async writeWithWebNFC(url: string): Promise<void> {
+    try {
+      const ndef = new window.NDEFReader();
+      await ndef.write({
+        records: [{ recordType: 'url', data: url }]
+      });
+    } catch (error: any) {
+      if (error.name === 'NotAllowedError') {
+        throw new Error('NFC permission denied. Please allow NFC access.');
       }
+      throw error;
     }
-    
-    return {
-      success: false,
-      durationMs: Date.now() - startTime,
-      retryCount,
-    };
-  }
-
-  /**
-   * Queue failed write for offline retry
-   */
-  private async queueFailedWrite(url: string, errorMessage: string): Promise<void> {
-    await offlineQueue.enqueue('tag_write', {
-      url,
-      errorMessage,
-      timestamp: new Date().toISOString(),
-    });
-  }
-
-  /**
-   * Bulk write URLs to multiple cards with progress tracking
-   */
-  async bulkWrite(options: BulkWriteOptions): Promise<{ completed: number; failed: number }> {
-    const progress: BulkWriteProgress = {
-      total: options.urls.length,
-      completed: 0,
-      failed: 0,
-      currentCard: 0,
-    };
-
-    for (let i = 0; i < options.urls.length; i++) {
-      progress.currentCard = i + 1;
-      options.onProgress({ ...progress });
-      
-      // Wait for user to position new card
-      await options.onCardReady();
-      
-      try {
-        await this.writeUrl(options.urls[i]);
-        progress.completed++;
-      } catch {
-        progress.failed++;
-      }
-      
-      options.onProgress({ ...progress });
-    }
-
-    return {
-      completed: progress.completed,
-      failed: progress.failed,
-    };
-  }
-
-  /**
-   * Compare two scanned tags
-   */
-  compareTags(tag1: NfcScanResult, tag2: NfcScanResult): {
-    match: boolean;
-    differences: string[];
-  } {
-    const differences: string[] = [];
-
-    if (tag1.cardId === tag2.cardId) {
-      return { match: true, differences: [] };
-    }
-
-    if (tag1.tagSpecs.technology !== tag2.tagSpecs.technology) {
-      differences.push(`Technology: ${tag1.tagSpecs.technology} vs ${tag2.tagSpecs.technology}`);
-    }
-    if (tag1.tagSpecs.manufacturer !== tag2.tagSpecs.manufacturer) {
-      differences.push(`Manufacturer: ${tag1.tagSpecs.manufacturer} vs ${tag2.tagSpecs.manufacturer}`);
-    }
-    if (tag1.tagSpecs.capacity !== tag2.tagSpecs.capacity) {
-      differences.push(`Capacity: ${tag1.tagSpecs.capacityFormatted} vs ${tag2.tagSpecs.capacityFormatted}`);
-    }
-
-    return { match: false, differences };
-  }
-
-  /**
-   * Get real-time scan quality indicator
-   */
-  getScanQualityColor(qualityScore: number): string {
-    if (qualityScore >= 80) return 'text-green-500';
-    if (qualityScore >= 50) return 'text-yellow-500';
-    return 'text-red-500';
   }
 
   /**
@@ -396,7 +179,6 @@ class NfcService {
    */
   stopScanning(): void {
     this.reader = null;
-    this.isContinuousScanning = false;
   }
 }
 

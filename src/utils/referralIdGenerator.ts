@@ -22,10 +22,10 @@ export function isValidReferralId(id: string): boolean {
 }
 
 /**
- * Generates the referral URL that routes through the tap landing page for analytics
+ * Generates the referral URL for eduintbd.ai/login with tracking parameters
  */
 export function generateReferralUrl(referralId: string, source: 'qr' | 'nfc' = 'qr'): string {
-  return `https://nfc-handshake.lovable.app/tap/${encodeURIComponent(referralId)}?source=${source}`;
+  return `https://eduintbdwebsitebackup.lovable.app/login?ref=${encodeURIComponent(referralId)}&source=${source}`;
 }
 
 /**
