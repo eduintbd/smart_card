@@ -10,10 +10,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QRCodeDisplay } from "./QRCodeDisplay";
 import { generateVCard, generateDigitalCardUrl } from "@/utils/vCardGenerator";
 import { generateQrReferralUrl } from "@/utils/referralIdGenerator";
-import { QrCode, Link2, ExternalLink, Copy, Check, Sparkles } from "lucide-react";
+import { QrCode, Link2, ExternalLink, Copy, Check, Sparkles, Palette, ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface QRCodeDialogProps {
   employee: Employee | null;
@@ -25,6 +28,9 @@ interface QRCodeDialogProps {
 export function QRCodeDialog({ employee, open, onOpenChange, onGenerateReferralId }: QRCodeDialogProps) {
   const [copied, setCopied] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [fgColor, setFgColor] = useState("#000000");
+  const [bgColor, setBgColor] = useState("#ffffff");
+  const [showCustomizer, setShowCustomizer] = useState(false);
   const { toast } = useToast();
 
   if (!employee) return null;
@@ -61,6 +67,57 @@ export function QRCodeDialog({ employee, open, onOpenChange, onGenerateReferralI
           </DialogDescription>
         </DialogHeader>
 
+        {/* Color Customizer */}
+        <Collapsible open={showCustomizer} onOpenChange={setShowCustomizer}>
+          <CollapsibleTrigger asChild>
+            <Button variant="outline" size="sm" className="w-full gap-2 mb-2">
+              <Palette className="w-4 h-4" />
+              Customize Colors
+              {showCustomizer ? <ChevronUp className="w-4 h-4 ml-auto" /> : <ChevronDown className="w-4 h-4 ml-auto" />}
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="space-y-3 pb-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">QR Color</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="color"
+                    value={fgColor}
+                    onChange={(e) => setFgColor(e.target.value)}
+                    className="w-10 h-8 p-0.5 cursor-pointer"
+                  />
+                  <Input
+                    type="text"
+                    value={fgColor}
+                    onChange={(e) => setFgColor(e.target.value)}
+                    className="flex-1 h-8 text-xs"
+                    placeholder="#000000"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Background</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="color"
+                    value={bgColor}
+                    onChange={(e) => setBgColor(e.target.value)}
+                    className="w-10 h-8 p-0.5 cursor-pointer"
+                  />
+                  <Input
+                    type="text"
+                    value={bgColor}
+                    onChange={(e) => setBgColor(e.target.value)}
+                    className="flex-1 h-8 text-xs"
+                    placeholder="#ffffff"
+                  />
+                </div>
+              </div>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+
         <Tabs defaultValue="referral" className="w-full">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="referral">Referral</TabsTrigger>
@@ -75,6 +132,8 @@ export function QRCodeDialog({ employee, open, onOpenChange, onGenerateReferralI
                   <QRCodeDisplay
                     value={referralUrl}
                     size={180}
+                    fgColor={fgColor}
+                    bgColor={bgColor}
                     downloadFilename={`${employee.firstName}-${employee.lastName}-referral-qr`}
                   />
                   <div className="text-center text-sm text-muted-foreground max-w-xs">
@@ -127,6 +186,8 @@ export function QRCodeDialog({ employee, open, onOpenChange, onGenerateReferralI
               <QRCodeDisplay
                 value={vCardData}
                 size={180}
+                fgColor={fgColor}
+                bgColor={bgColor}
                 downloadFilename={`${employee.firstName}-${employee.lastName}-vcard-qr`}
               />
               <div className="text-center text-sm text-muted-foreground max-w-xs">
@@ -141,6 +202,8 @@ export function QRCodeDialog({ employee, open, onOpenChange, onGenerateReferralI
               <QRCodeDisplay
                 value={digitalCardUrl}
                 size={180}
+                fgColor={fgColor}
+                bgColor={bgColor}
                 downloadFilename={`${employee.firstName}-${employee.lastName}-dynamic-qr`}
               />
               <div className="text-center text-sm text-muted-foreground max-w-xs">
