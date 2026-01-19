@@ -3,7 +3,7 @@ import { EmployeeFormData } from "@/types/employee";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { User, Mail, Phone, Briefcase, Building2, Globe, Linkedin, Twitter, Save } from "lucide-react";
+import { User, Mail, Phone, PhoneCall, Briefcase, Building2, Globe, Linkedin, Twitter, Save } from "lucide-react";
 
 interface EmployeeFormProps {
   initialData?: Partial<EmployeeFormData>;
@@ -18,6 +18,7 @@ export function EmployeeForm({ initialData, onSubmit, onChange, isLoading }: Emp
     lastName: "",
     email: "",
     phone: "",
+    homePhone: "",
     jobTitle: "",
     department: "",
     company: "",
@@ -71,22 +72,23 @@ export function EmployeeForm({ initialData, onSubmit, onChange, isLoading }: Emp
           </div>
         </div>
         
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="email" className="text-sm font-medium">Email *</Label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                id="email"
-                type="email"
-                placeholder="john@company.com"
-                value={formData.email || ""}
-                onChange={(e) => handleChange("email", e.target.value)}
-                className="pl-10"
-                required
-              />
-            </div>
+        <div className="space-y-2">
+          <Label htmlFor="email" className="text-sm font-medium">Email *</Label>
+          <div className="relative">
+            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              id="email"
+              type="email"
+              placeholder="john@company.com"
+              value={formData.email || ""}
+              onChange={(e) => handleChange("email", e.target.value)}
+              className="pl-10"
+              required
+            />
           </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="phone" className="text-sm font-medium">Phone *</Label>
             <div className="relative">
@@ -99,6 +101,20 @@ export function EmployeeForm({ initialData, onSubmit, onChange, isLoading }: Emp
                 onChange={(e) => handleChange("phone", e.target.value)}
                 className="pl-10"
                 required
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="homePhone" className="text-sm font-medium">Home Phone</Label>
+            <div className="relative">
+              <PhoneCall className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                id="homePhone"
+                type="tel"
+                placeholder="+1 (555) 987-6543"
+                value={formData.homePhone || ""}
+                onChange={(e) => handleChange("homePhone", e.target.value)}
+                className="pl-10"
               />
             </div>
           </div>

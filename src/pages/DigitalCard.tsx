@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { 
   Mail, 
   Phone, 
+  PhoneCall,
   Globe, 
   Linkedin, 
   Twitter, 
@@ -24,6 +25,7 @@ function mapRowToEmployee(row: any): Employee {
     lastName: row.last_name,
     email: row.email,
     phone: row.phone,
+    homePhone: row.home_phone,
     jobTitle: row.job_title,
     department: row.department,
     company: row.company,
@@ -81,6 +83,7 @@ export default function DigitalCard() {
       `ORG:${employee.company}`,
       `TITLE:${employee.jobTitle}`,
       `TEL;TYPE=WORK,VOICE:${employee.phone}`,
+      employee.homePhone ? `TEL;TYPE=HOME,VOICE:${employee.homePhone}` : "",
       `EMAIL;TYPE=WORK:${employee.email}`,
       employee.website ? `URL:${employee.website}` : "",
       employee.linkedin ? `X-SOCIALPROFILE;TYPE=linkedin:${employee.linkedin}` : "",
@@ -184,8 +187,26 @@ export default function DigitalCard() {
               <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
                 <Phone className="w-5 h-5 text-primary" />
               </div>
-              <span className="text-sm text-foreground">{employee.phone}</span>
+              <div className="text-left">
+                <span className="text-xs text-muted-foreground">Work</span>
+                <p className="text-sm text-foreground">{employee.phone}</p>
+              </div>
             </a>
+
+            {employee.homePhone && (
+              <a 
+                href={`tel:${employee.homePhone}`}
+                className="flex items-center gap-3 p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
+              >
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                  <PhoneCall className="w-5 h-5 text-primary" />
+                </div>
+                <div className="text-left">
+                  <span className="text-xs text-muted-foreground">Home</span>
+                  <p className="text-sm text-foreground">{employee.homePhone}</p>
+                </div>
+              </a>
+            )}
 
             {employee.website && (
               <a 

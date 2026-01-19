@@ -4,6 +4,7 @@ export interface Employee {
   lastName: string;
   email: string;
   phone: string;
+  homePhone?: string;
   jobTitle: string;
   department: string;
   company: string;
@@ -22,6 +23,7 @@ export interface EmployeeFormData {
   lastName: string;
   email: string;
   phone: string;
+  homePhone?: string;
   jobTitle: string;
   department: string;
   company: string;

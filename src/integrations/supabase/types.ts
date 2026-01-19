@@ -21,6 +21,7 @@ export type Database = {
           department: string
           email: string
           first_name: string
+          home_phone: string | null
           id: string
           job_title: string
           last_name: string
@@ -40,6 +41,7 @@ export type Database = {
           department: string
           email: string
           first_name: string
+          home_phone?: string | null
           id?: string
           job_title: string
           last_name: string
@@ -59,6 +61,7 @@ export type Database = {
           department?: string
           email?: string
           first_name?: string
+          home_phone?: string | null
           id?: string
           job_title?: string
           last_name?: string
