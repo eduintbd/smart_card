@@ -31,6 +31,11 @@ function mapRowToEmployee(row: any): Employee {
   };
 }
 
+// Custom redirect overrides: employee ID → external URL
+const customRedirects: Record<string, string> = {
+  '5ee5dcfd-b753-4bfd-b76c-61bc80a7f232': 'https://nfc-card-maker.vercel.app/',
+};
+
 export default function DigitalCard() {
   const { id } = useParams<{ id: string }>();
   const [employee, setEmployee] = useState<Employee | null>(null);
@@ -38,6 +43,11 @@ export default function DigitalCard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (id && customRedirects[id]) {
+      window.location.replace(customRedirects[id]);
+      return;
+    }
+
     async function fetchEmployee() {
       if (!id) {
         setError("No employee ID provided");
