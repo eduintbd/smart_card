@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/card/5ee5dcfd-b753-4bfd-b76c-61bc80a7f232",
+      "destination": "https://nfc-card-maker.vercel.app/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]
